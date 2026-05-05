@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Cuántico: El Gato de Schrödinger (Render Canvas)</title>
+    
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --anahuac-orange: #FF6B00;
+            --bg-dark: #0a0a0a;
+            --panel-dark: #1a1a1a;
+            --text-light: #e0e0e0;
+            --accent-gray: #333333;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-y: auto; 
+            padding: 20px 0;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--anahuac-orange);
+            width: 100%;
+            padding: 1rem 0;
+            background: var(--panel-dark);
+        }
+
+        h1 {
+            margin: 0;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: var(--anahuac-orange);
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        /* --- Disclaimer --- */
+        .disclaimer {
+            background-color: rgba(255, 107, 0, 0.1);
+            color: var(--anahuac-orange);
+            border: 1px solid var(--anahuac-orange);
+            border-radius: 8px;
+            padding: 10px 15px;
+            font-size: 0.8rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            max-width: 600px;
+        }
+
+        /* --- Caja Cuántica --- */
+        #quantum-box {
+            width: 300px;
+            height: 300px;
+            background: linear-gradient(145deg, #111, #222);
+            border: 2px solid var(--accent-gray);
+            border-radius: 15px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        #quantum-box.active-border {
+            border-color: var(--anahuac-orange);
+            box-shadow: 0 0 20px rgba(255, 107, 0, 0.2);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+        }
+
+        /* --- UI de Datos --- */
+        .data-panel {
+            background: var(--panel-dark);
+            padding: 1.5rem;
+            border-radius: 10px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            border-left: 4px solid var(--anahuac-orange);
+        }
+
+        .wave-function {
+            font-size: 1.2rem;
+            color: var(--anahuac-orange);
+            text-align: center;
+            grid-column: span 2;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 5px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* --- Botones --- */
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background-color: var(--accent-gray);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: var(--anahuac-orange);
+            color: black;
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* --- Explicación --- */
+        #explanation {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            color: #aaa;
+            text-align: center;
+            max-width: 600px;
+            min-height: 3rem; 
+            line-height: 1.5;
+            padding-bottom: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>LABORATORIO DE EXPERIMENTOS MENTALES</h1>
+</header>
+
+<div class="main-container">
+
+    <div class="disclaimer">
+        Este experimento es puramente mental, nunca se ha llevado a cabo en la realidad y <strong>no se daña a ningún animal</strong>. Se utiliza como una metáfora para explicar conceptos cuánticos.
+    </div>
+    
+    <div id="quantum-box">
+        <canvas id="quantum-canvas" width="300" height="300"></canvas>
+    </div>
+
+    <div class="data-panel">
+        <div id="psi-equation" class="wave-function">
+            $$|\psi\rangle = \text{Esperando inicialización...}$$
+        </div>
+        <div class="stat-box">
+            <span>Probabilidad (Vivo/Muerto)</span>
+            <span id="prob-val" class="stat-value">50% / 50%</span>
+        </div>
+        <div class="stat-box">
+            <span>Tiempo de Decaimiento</span>
+            <span id="decay-timer" class="stat-value">0.00s</span>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-gen">Generar Superposición</button>
+        <button id="btn-wait" disabled>Iniciar tiempo</button>
+        <button id="btn-measure" disabled>Abrir Caja (Medir)</button>
+    </div>
+
+    <div id="explanation"></div>
+</div>
+
+<script>
+    // --- Referencias UI ---
+    const box = document.getElementById('quantum-box');
+    const canvas = document.getElementById('quantum-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    
+    const btnGen = document.getElementById('btn-gen');
+    const btnWait = document.getElementById('btn-wait');
+    const btnMeasure = document.getElementById('btn-measure');
+    const decayText = document.getElementById('decay-timer');
+    const psiText = document.getElementById('psi-equation');
+    const explanation = document.getElementById('explanation');
+
+    // --- Estado de Simulación ---
+    let time = 0;
+    let timerInterval;
+    let simState = 'IDLE'; // IDLE, SUPERPOSITION, COLLAPSING, ALIVE, DEAD
+    let phase = 0;
+    let collapseP = 0;
+    let isAliveResult = false;
+
+    // Función auxiliar para actualizar ecuaciones con MathJax
+    function updateEquation(mathString) {
+        psiText.innerHTML = `$$${mathString}$$`;
+        if (window.MathJax) {
+            MathJax.typesetPromise([psiText]).catch((err) => console.log(err.message));
+        }
+    }
+
+    // --- Funciones de Dibujo Canvas (Primitivas) ---
+    function catAlive(MX, cx, cy, sc, alpha, color) {
+        MX.save();
+        MX.translate(cx, cy);
+        MX.scale(sc, sc);
+        MX.globalAlpha = alpha;
+        MX.fillStyle = color || '#00ff88';
+
+        // Cuerpo
+        MX.beginPath(); MX.ellipse(0, 22, 52, 36, 0, 0, Math.PI * 2); MX.fill();
+        // Cabeza
+        MX.beginPath(); MX.ellipse(0, -26, 30, 26, 0, 0, Math.PI * 2); MX.fill();
+        
+        // Orejas
+        MX.beginPath();
+        MX.moveTo(-20, -40); MX.lineTo(-25, -60); MX.lineTo(-5, -48);
+        MX.moveTo(20, -40); MX.lineTo(25, -60); MX.lineTo(5, -48);
+        MX.fill();
+
+        // Cola
+        MX.beginPath();
+        MX.moveTo(48, 28);
+        MX.bezierCurveTo(88, 8,  98, -22, 68, -42);
+        MX.bezierCurveTo(62, -46, 57, -42, 60, -38);
+        MX.bezierCurveTo(82, -18, 74, 6,  44,  24);
+        MX.fill();
+
+        // Patas
+        MX.beginPath(); MX.ellipse(-20, 56, 12, 8, 0, 0, Math.PI * 2); MX.fill();
+        MX.beginPath(); MX.ellipse(20, 56, 12, 8, 0, 0, Math.PI * 2); MX.fill();
+
+        // Ojos
+        MX.fillStyle = '#000000';
+        MX.beginPath(); MX.ellipse(-10, -28, 4, 6, 0, 0, Math.PI * 2); MX.fill();
+        MX.beginPath(); MX.ellipse(10, -28, 4, 6, 0, 0, Math.PI * 2); MX.fill();
+
+        MX.restore();
+    }
+
+    function catDead(MX, cx, cy, sc, alpha) {
+        MX.save();
+        MX.translate(cx, cy);
+        MX.scale(sc, sc);
+        MX.globalAlpha = alpha;
+        MX.rotate(Math.PI / 2); // Rotación para acostarlo
+        MX.fillStyle = '#cc3333';
+
+        // Cuerpo
+        MX.beginPath(); MX.ellipse(0, 22, 52, 36, 0, 0, Math.PI * 2); MX.fill();
+        // Cabeza
+        MX.beginPath(); MX.ellipse(0, -26, 30, 26, 0, 0, Math.PI * 2); MX.fill();
+        
+        // Orejas
+        MX.beginPath();
+        MX.moveTo(-20, -40); MX.lineTo(-25, -60); MX.lineTo(-5, -48);
+        MX.moveTo(20, -40); MX.lineTo(25, -60); MX.lineTo(5, -48);
+        MX.fill();
+
+        // Cola
+        MX.beginPath();
+        MX.moveTo(48, 28);
+        MX.bezierCurveTo(88, 8,  98, -22, 68, -42);
+        MX.bezierCurveTo(62, -46, 57, -42, 60, -38);
+        MX.bezierCurveTo(82, -18, 74, 6,  44,  24);
+        MX.fill();
+
+        // Patas invertidas
+        MX.save();
+        MX.translate(-20, 56); MX.rotate(-0.7);
+        MX.beginPath(); MX.ellipse(0, 0, 12, 8, 0, 0, Math.PI * 2); MX.fill();
+        MX.restore();
+
+        MX.save();
+        MX.translate(20, 56); MX.rotate(0.7);
+        MX.beginPath(); MX.ellipse(0, 0, 12, 8, 0, 0, Math.PI * 2); MX.fill();
+        MX.restore();
+
+        // Ojos de muerto (Cruces X)
+        MX.strokeStyle = '#000000';
+        MX.lineWidth = 3;
+        MX.beginPath();
+        let ex1 = -10, ey1 = -28;
+        MX.moveTo(ex1-4, ey1-4); MX.lineTo(ex1+4, ey1+4);
+        MX.moveTo(ex1+4, ey1-4); MX.lineTo(ex1-4, ey1+4);
+        let ex2 = 10, ey2 = -28;
+        MX.moveTo(ex2-4, ey2-4); MX.lineTo(ex2+4, ey2+4);
+        MX.moveTo(ex2+4, ey2-4); MX.lineTo(ex2-4, ey2+4);
+        MX.stroke();
+
+        MX.restore();
+    }
+
+    // --- Bucle de Animación ---
+    function animate() {
+        ctx.clearRect(0, 0, W, H);
+        const cx = W / 2;
+        const cy = H / 2;
+
+        if (simState === 'SUPERPOSITION') {
+            phase += 0.05;
+            // Pulsos desfasados
+            const aA = 0.22 + 0.10 * Math.sin(phase * 1.6);
+            const aD = 0.22 + 0.10 * Math.cos(phase * 1.8);
+
+            // Capa 1: copias desplazadas (simulan blur)
+            for (let dx = -4; dx <= 4; dx += 4) {
+                for (let dy = -4; dy <= 4; dy += 4) {
+                    if (!dx && !dy) continue;
+                    catAlive(ctx, cx + dx, cy - 12 + dy, 1.2, aA * 0.25, '#FF6B00'); // Naranja Anáhuac
+                    catDead(ctx, cx + dx, cy + 10 + dy, 1.1, aD * 0.25);
+                }
+            }
+
+            // Capa 2: principales
+            catAlive(ctx, cx, cy - 12, 1.2, aA, '#FF6B00');
+            catDead(ctx, cx, cy + 10, 1.1, aD);
+        }
+        else if (simState === 'COLLAPSING') {
+            collapseP += 0.04; // Aproximadamente 25 frames
+            if (collapseP >= 1) {
+                collapseP = 1;
+                simState = isAliveResult ? 'ALIVE' : 'DEAD';
+            }
+
+            // Flash naranja del colapso
+            if (collapseP < 0.25) {
+                ctx.fillStyle = `rgba(255,107,0, ${(0.25 - collapseP) / 0.25 * 0.5})`;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            // Materializando estado final
+            if (isAliveResult) {
+                catAlive(ctx, cx, cy - 10, 1.3, collapseP, '#00ff88');
+            } else {
+                catDead(ctx, cx, cy + 10, 1.3, collapseP);
+            }
+        }
+        else if (simState === 'ALIVE') {
+            catAlive(ctx, cx, cy - 10, 1.3, 1, '#00ff88');
+        }
+        else if (simState === 'DEAD') {
+            catDead(ctx, cx, cy + 10, 1.3, 1);
+        }
+
+        requestAnimationFrame(animate);
+    }
+    
+    // Iniciar el render loop
+    requestAnimationFrame(animate);
+
+    // --- Controladores Lógicos ---
+    function resetUI() {
+        simState = 'IDLE';
+        box.classList.remove('active-border');
+        explanation.innerText = "";
+        clearInterval(timerInterval);
+        time = 0;
+        decayText.innerText = "0.00s";
+    }
+
+    btnGen.onclick = () => {
+        resetUI();
+        simState = 'SUPERPOSITION';
+        phase = 0;
+        box.classList.add('active-border');
+        
+        updateEquation("|\\psi\\rangle = \\frac{1}{\\sqrt{2}}|\\text{Vivo}\\rangle + \\frac{1}{\\sqrt{2}}|\\text{Muerto}\\rangle");
+        
+        btnGen.disabled = true;
+        btnWait.disabled = false;
+        btnMeasure.disabled = false;
+        
+        explanation.innerText = "Estado de superposición generado. El sistema se encuentra en todos los estados posibles simultáneamente (Vivo Y Muerto) y es representado por las curvas desfasadas.";
+    };
+
+    btnWait.onclick = () => {
+        if(!timerInterval) {
+            timerInterval = setInterval(() => {
+                time += 0.01;
+                decayText.innerText = time.toFixed(2) + "s";
+            }, 10);
+            btnWait.innerText = "Pausar Tiempo";
+        } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btnWait.innerText = "Iniciar tiempo";
+        }
+    };
+
+    btnMeasure.onclick = () => {
+        clearInterval(timerInterval);
+        simState = 'COLLAPSING';
+        collapseP = 0;
+        box.classList.remove('active-border');
+        
+        // El azar cuántico (Copenhague)
+        isAliveResult = Math.random() > 0.5;
+        
+        if (isAliveResult) {
+            updateEquation("|\\psi\\rangle = |\\text{Vivo}\\rangle");
+            explanation.innerHTML = "<strong>Colapso de la función de onda:</strong> El hilo de superposición se ha roto debido a la interacción. El gato se ha materializado y está <strong>VIVO</strong>.";
+        } else {
+            updateEquation("|\\psi\\rangle = |\\text{Muerto}\\rangle");
+            explanation.innerHTML = "<strong>Colapso de la función de onda:</strong> La coherencia cuántica se ha perdido por la observación. El gato se ha materializado y está <strong>MUERTO</strong>.";
+        }
+
+        btnGen.disabled = false;
+        btnWait.disabled = true;
+        btnMeasure.disabled = true;
+        btnWait.innerText = "Iniciar tiempo";
+    };
+</script>
+
+</body>
+</html>
