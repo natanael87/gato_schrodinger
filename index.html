@@ -445,7 +445,7 @@
         box.classList.remove('active-border');
         
         // El azar cuántico (Copenhague)
-        isAliveResult = Math.random() > 0.5;
+        isAliveResult = Math.random() < 0.5;
         
         if (isAliveResult) {
             updateEquation("|\\psi\\rangle = |\\text{Vivo}\\rangle");
